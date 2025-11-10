@@ -1,0 +1,11 @@
+{
+  "timezone": "local",
+  "semester_months": 6,
+  "project_months": 2,
+  "project_override_months": null,
+  "low_intensity_weekdays": [2, 5, 6],
+  "block_minutes": 30,
+  "data_dir": "./data",
+  "anchor_date": "2024-01-01T00:00:00"
+}
+

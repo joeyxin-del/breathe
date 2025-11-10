@@ -56,6 +56,9 @@ class RhythmTracker:
         
         # 上次状态（用于检测边界事件）
         self.last_status = None
+        
+        # 初始化事件日志文件（如果不存在）
+        self._init_events_log()
     
     def _load_config(self) -> Dict:
         """加载配置文件"""
@@ -64,6 +67,13 @@ class RhythmTracker:
             with open(config_file, "r", encoding="utf-8") as f:
                 return json.load(f)
         return {}
+    
+    def _init_events_log(self):
+        """初始化事件日志文件（如果不存在）"""
+        log_file = self.data_dir / "events.log.jsonl"
+        if not log_file.exists():
+            # 创建空文件
+            log_file.touch()
     
     def _parse_datetime(self, dt_str: str) -> datetime:
         """解析日期时间字符串"""

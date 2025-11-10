@@ -48,8 +48,8 @@ export default function RhythmRings({ status }: RhythmRingsProps) {
   const centerSize = 100
 
   return (
-    <div className="flex items-center justify-center py-8">
-      <div className="relative" style={{ width: rings[0].size + 40, height: rings[0].size + 40 }}>
+    <div className="flex items-center justify-center py-8 w-full">
+      <div className="relative mx-auto" style={{ width: rings[0].size + 40, height: rings[0].size + 40 }}>
         {rings.map((ring, index) => {
           const radius = (ring.size - ring.strokeWidth) / 2
           const circumference = 2 * Math.PI * radius
@@ -109,7 +109,7 @@ export default function RhythmRings({ status }: RhythmRingsProps) {
         </motion.div>
 
         {/* 标签和百分比 */}
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0">
           {rings.map((ring, index) => {
             const angle = (ring.progress * 360 - 90) * (Math.PI / 180)
             const center = rings[0].size / 2 + 20
@@ -122,18 +122,21 @@ export default function RhythmRings({ status }: RhythmRingsProps) {
                 key={ring.label}
                 className="absolute"
                 style={{
-                  left: x - 40,
-                  top: y - 12,
+                  left: x,
+                  top: y,
+                  transform: 'translate(-50%, -50%)',
                 }}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: index * 0.1 }}
               >
-                <div className="text-xs font-medium" style={{ color: ring.color }}>
-                  {ring.label}
-                </div>
-                <div className="text-xs text-gray-500">
-                  {(ring.progress * 100).toFixed(1)}%
+                <div className="text-center whitespace-nowrap">
+                  <div className="text-xs font-medium" style={{ color: ring.color }}>
+                    {ring.label}
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    {(ring.progress * 100).toFixed(1)}%
+                  </div>
                 </div>
               </motion.div>
             )

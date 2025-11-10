@@ -3,12 +3,16 @@ export interface RhythmStatus {
   timezone: string
   semester_index: number
   semester_progress: number
+  semester_day?: number  // 学期内的第几天
   project_index: number
   project_progress: number
+  project_day?: number  // 项目内的第几天
   week_index: number
   week_progress: number
+  week_day?: number  // 周内的第几天（1=周一）
   day_index: number
   day_progress: number
+  day_hour?: number  // 一天中的第几个小时
   is_low_intensity_today: boolean
 }
 

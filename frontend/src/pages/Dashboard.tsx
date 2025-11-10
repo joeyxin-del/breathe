@@ -64,9 +64,22 @@ export default function Dashboard() {
     const semester = status.semester_index + 1
     const project = status.project_index + 1
     const week = status.week_index + 1
-    const day = status.day_index + 1
+    
+    // 获取周期内的天数（如果后端没有提供，则根据 progress 计算）
+    const semesterDay = status.semester_day || Math.floor(status.semester_progress * 180) + 1
+    const projectDay = status.project_day || Math.floor(status.project_progress * 60) + 1
+    const weekDay = status.week_day || Math.floor(status.week_progress * 7) + 1
+    
+    // 一天中的小时数（取整数部分）
+    const dayHour = status.day_hour !== undefined 
+      ? Math.floor(status.day_hour) 
+      : Math.floor(status.day_progress * 24)
+    
+    // 周几的中文名称
+    const weekDayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+    const weekDayName = weekDayNames[weekDay - 1] || `第${weekDay}天`
 
-    return `🌿 当前处于第 ${semester} 学期的 ${(status.semester_progress * 100).toFixed(1)}%，项目 ${project} 的 ${(status.project_progress * 100).toFixed(1)}%，第 ${week} 周的第 ${(status.week_progress * 100).toFixed(1)}%，第 ${day} 天的 ${(status.day_progress * 100).toFixed(1)}%。`
+    return `🌿 当前处于第 ${semester} 学期的第 ${semesterDay} 天，项目 ${project} 的第 ${projectDay} 天，第 ${week} 周的${weekDayName}，一天中的第 ${dayHour} 小时。`
   }
 
   return (

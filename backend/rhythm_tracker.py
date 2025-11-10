@@ -118,6 +118,8 @@ class RhythmTracker:
         week_index = int(delta.days / 7)
         week_offset = delta.days % 7
         week_progress = week_offset / 7
+        # 当前是周几（1=周一，7=周日）
+        current_weekday = now.weekday() + 1  # weekday() 返回 0-6，+1 后为 1-7
         
         # 4. Day (日周期)
         day_index = delta.days
@@ -133,12 +135,16 @@ class RhythmTracker:
             "timezone": str(self.tz),
             "semester_index": semester_index,
             "semester_progress": round(semester_progress, 4),
+            "semester_day": semester_offset + 1,  # 学期内的第几天（从1开始）
             "project_index": project_index,
             "project_progress": round(project_progress, 4),
+            "project_day": project_offset + 1,  # 项目内的第几天（从1开始）
             "week_index": week_index,
             "week_progress": round(week_progress, 4),
+            "week_day": current_weekday,  # 周内的第几天（1=周一，7=周日）
             "day_index": day_index,
             "day_progress": round(day_progress, 4),
+            "day_hour": round(day_hours, 2),  # 一天中的第几个小时（0-24）
             "is_low_intensity_today": is_low_intensity
         }
     

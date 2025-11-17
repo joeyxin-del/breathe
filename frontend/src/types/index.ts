@@ -35,3 +35,17 @@ export interface Config {
   anchor_date: string
 }
 
+export interface Todo {
+  id: string
+  content: string
+  createdAt: string
+  status: 'pending' | 'scheduled'
+  scheduledDate: string | null
+  completed: boolean
+}
+
+export interface TodosData {
+  todos: Todo[]
+  lastUpdated: string
+}
+

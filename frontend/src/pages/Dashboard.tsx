@@ -4,6 +4,8 @@ import { RefreshCw, Clock, Calendar } from 'lucide-react'
 import { RhythmStatus, RhythmEvent } from '../types'
 import { fetchStatus, fetchEvents } from '../utils/api'
 import RhythmRings from '../components/RhythmRings'
+import TodoInput from '../components/TodoInput'
+import TodoList from '../components/TodoList'
 
 export default function Dashboard() {
   const [status, setStatus] = useState<RhythmStatus | null>(null)
@@ -83,133 +85,148 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8">
-      {/* Header 区 */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center space-y-2"
-      >
-        <div className="flex items-center justify-center gap-3">
-          <Clock className="w-5 h-5 text-breathe-blue-500" />
-          <h1 className="text-3xl font-bold text-gray-800">
-            {formatTime(status.now)}
-          </h1>
-        </div>
-        <p className="text-sm text-gray-600">{status.timezone}</p>
-      </motion.div>
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* 左侧主内容区 */}
+        <div className="lg:col-span-2 space-y-8">
+          {/* Header 区 */}
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center space-y-2"
+          >
+            <div className="flex items-center justify-center gap-3">
+              <Clock className="w-5 h-5 text-breathe-blue-500" />
+              <h1 className="text-3xl font-bold text-gray-800">
+                {formatTime(status.now)}
+              </h1>
+            </div>
+            <p className="text-sm text-gray-600">{status.timezone}</p>
+          </motion.div>
 
-      {/* Rhythm Rings 主视图 */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5 }}
-      >
-        <RhythmRings status={status} />
-      </motion.div>
+          {/* Rhythm Rings 主视图 */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5 }}
+          >
+            <RhythmRings status={status} />
+          </motion.div>
 
-      {/* 状态描述 */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.3 }}
-        className="text-center"
-      >
-        <p className="text-lg text-gray-700 leading-relaxed">
-          {getStatusDescription()}
-        </p>
-      </motion.div>
+          {/* 状态描述 */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="text-center"
+          >
+            <p className="text-lg text-gray-700 leading-relaxed">
+              {getStatusDescription()}
+            </p>
+          </motion.div>
 
-      {/* 低强度提示 */}
-      {status.is_low_intensity_today && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex items-center justify-center gap-2 p-4 bg-breathe-green-100 rounded-lg"
-        >
-          <span className="text-2xl">🫧</span>
-          <span className="text-breathe-green-700 font-medium">
-            今天是低强度日，放松一下
-          </span>
-        </motion.div>
-      )}
+          {/* 低强度提示 */}
+          {status.is_low_intensity_today && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex items-center justify-center gap-2 p-4 bg-breathe-green-100 rounded-lg"
+            >
+              <span className="text-2xl">🫧</span>
+              <span className="text-breathe-green-700 font-medium">
+                今天是低强度日，放松一下
+              </span>
+            </motion.div>
+          )}
 
-      {!status.is_low_intensity_today && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex items-center justify-center gap-2 p-4 bg-breathe-blue-100 rounded-lg"
-        >
-          <span className="text-2xl">🔥</span>
-          <span className="text-breathe-blue-700 font-medium">
-            今天是专注日，保持节奏
-          </span>
-        </motion.div>
-      )}
+          {!status.is_low_intensity_today && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="flex items-center justify-center gap-2 p-4 bg-breathe-blue-100 rounded-lg"
+            >
+              <span className="text-2xl">🔥</span>
+              <span className="text-breathe-blue-700 font-medium">
+                今天是专注日，保持节奏
+              </span>
+            </motion.div>
+          )}
 
-      {/* 事件摘要 */}
-      {events.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <Calendar className="w-5 h-5 text-breathe-purple-500" />
-            <h2 className="text-xl font-semibold text-gray-800">最近事件</h2>
-          </div>
-          <div className="space-y-2">
-            {events.map((event, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.5 + index * 0.1 }}
-                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-gray-500">
-                    {formatTime(event.timestamp)}
-                  </span>
-                  <div className="flex gap-1">
-                    {event.crossed_boundaries.map((boundary) => (
-                      <span
-                        key={boundary}
-                        className="px-2 py-1 text-xs font-medium bg-breathe-purple-100 text-breathe-purple-700 rounded"
-                      >
-                        {boundary}
+          {/* 事件摘要 */}
+          {events.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 }}
+              className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm"
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <Calendar className="w-5 h-5 text-breathe-purple-500" />
+                <h2 className="text-xl font-semibold text-gray-800">最近事件</h2>
+              </div>
+              <div className="space-y-2">
+                {events.map((event, index) => (
+                  <motion.div
+                    key={index}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.5 + index * 0.1 }}
+                    className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm text-gray-500">
+                        {formatTime(event.timestamp)}
                       </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="text-sm text-gray-600">
-                  项目 {event.project_index + 1} · 周 {event.week_index + 1}
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
-      )}
+                      <div className="flex gap-1">
+                        {event.crossed_boundaries.map((boundary) => (
+                          <span
+                            key={boundary}
+                            className="px-2 py-1 text-xs font-medium bg-breathe-purple-100 text-breathe-purple-700 rounded"
+                          >
+                            {boundary}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      项目 {event.project_index + 1} · 周 {event.week_index + 1}
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          )}
 
-      {/* 控制栏 */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.6 }}
-        className="flex items-center justify-center gap-4"
-      >
-        <button
-          onClick={loadData}
-          className="flex items-center gap-2 px-4 py-2 bg-breathe-blue-500 text-white rounded-lg hover:bg-breathe-blue-600 transition-colors"
-        >
-          <RefreshCw className="w-4 h-4" />
-          刷新
-        </button>
-        <span className="text-sm text-gray-500">
-          最后更新: {lastUpdate.toLocaleTimeString('zh-CN')}
-        </span>
-      </motion.div>
+          {/* 待办事项输入框 */}
+          <TodoInput />
+
+          {/* 控制栏 */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6 }}
+            className="flex items-center justify-center gap-4"
+          >
+            <button
+              onClick={loadData}
+              className="flex items-center gap-2 px-4 py-2 bg-breathe-blue-500 text-white rounded-lg hover:bg-breathe-blue-600 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              刷新
+            </button>
+            <span className="text-sm text-gray-500">
+              最后更新: {lastUpdate.toLocaleTimeString('zh-CN')}
+            </span>
+          </motion.div>
+        </div>
+
+        {/* 右侧待办事项列表 */}
+        <div className="lg:col-span-1">
+          <div className="sticky top-8">
+            <TodoList />
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

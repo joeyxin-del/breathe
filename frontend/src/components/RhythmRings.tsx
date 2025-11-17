@@ -46,22 +46,23 @@ export default function RhythmRings({ status }: RhythmRingsProps) {
   ]
 
   const centerSize = 100
+  const containerSize = rings[0].size + 40
+  const center = rings[0].size / 2 + 20
 
   return (
     <div className="flex items-center justify-center py-8 w-full">
-      <div className="relative mx-auto" style={{ width: rings[0].size + 40, height: rings[0].size + 40 }}>
-        {rings.map((ring, index) => {
+      <div className="relative mx-auto" style={{ width: containerSize, height: containerSize }}>
+        {rings.map((ring) => {
           const radius = (ring.size - ring.strokeWidth) / 2
           const circumference = 2 * Math.PI * radius
           const offset = circumference * (1 - ring.progress)
-          const center = rings[0].size / 2 + 20
 
           return (
             <svg
               key={ring.label}
               className="absolute top-0 left-0 transform -rotate-90"
-              width={rings[0].size + 40}
-              height={rings[0].size + 40}
+              width={containerSize}
+              height={containerSize}
             >
               {/* 背景圆环 */}
               <circle
@@ -92,8 +93,10 @@ export default function RhythmRings({ status }: RhythmRingsProps) {
 
         {/* 中心显示 */}
         <motion.div
-          className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2"
+          className="absolute"
           style={{
+            left: center - centerSize / 2,
+            top: center - centerSize / 2,
             width: centerSize,
             height: centerSize,
           }}

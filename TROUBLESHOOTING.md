@@ -140,6 +140,57 @@ npm install
 pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
+## UI 显示问题
+
+### 中心按钮（Breathe）偏向右下角
+
+#### 问题描述
+在 `RhythmRings` 组件中，中心的 "Breathe" 按钮没有正确居中，而是偏向了同心圆的右下角。
+
+#### 原因
+`motion.div` 同时使用了 Tailwind CSS 的 `transform` 类（`transform -translate-x-1/2 -translate-y-1/2`）和 framer-motion 的 `animate` 属性（包含 `scale` 动画），两者会产生 transform 冲突，导致定位不准确。
+
+#### 解决方案
+
+修改 `frontend/src/components/RhythmRings.tsx` 中的中心按钮定位方式：
+
+**修改前：**
+```tsx
+<motion.div
+  className="absolute transform -translate-x-1/2 -translate-y-1/2"
+  style={{
+    left: center,
+    top: center,
+    width: centerSize,
+    height: centerSize,
+  }}
+  animate={{ scale: [1, 1.02, 1] }}
+  ...
+>
+```
+
+**修改后：**
+```tsx
+<motion.div
+  className="absolute"
+  style={{
+    left: center - centerSize / 2,
+    top: center - centerSize / 2,
+    width: centerSize,
+    height: centerSize,
+  }}
+  animate={{ scale: [1, 1.02, 1] }}
+  ...
+>
+```
+
+**关键改动：**
+1. 移除 Tailwind 的 `transform -translate-x-1/2 -translate-y-1/2` 类
+2. 在 `style` 中直接计算位置：`left: center - centerSize / 2` 和 `top: center - centerSize / 2`
+3. 这样避免了 CSS transform 和 framer-motion animate 的冲突
+
+**注意：** 确保 `center` 变量与 SVG 圆环的中心坐标一致（`rings[0].size / 2 + 20`）。
+
 ## 其他问题
 
 ### Windows 脚本无法运行

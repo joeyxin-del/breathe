@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
 import { Trash2, Calendar as CalendarIcon, ChevronRight } from 'lucide-react'
 import { Todo } from '../types'
 import { loadTodos, deleteTodo } from '../utils/todoStorage'
@@ -9,10 +10,47 @@ interface TodoListProps {
 }
 
 export default function TodoList({ onNavigateToCalendar }: TodoListProps) {
+  const navigate = useNavigate()
   const [todos, setTodos] = useState<Todo[]>([])
+  const containerRef = useRef<HTMLDivElement>(null)
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null)
 
   const refreshTodos = () => {
     setTodos(loadTodos())
+  }
+
+  const handleNavigateToCalendar = () => {
+    if (onNavigateToCalendar) {
+      onNavigateToCalendar()
+    } else {
+      navigate('/calendar')
+    }
+  }
+
+  // 右滑手势处理
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const touch = e.touches[0]
+    touchStartRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      time: Date.now()
+    }
+  }
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!touchStartRef.current) return
+
+    const touch = e.changedTouches[0]
+    const deltaX = touch.clientX - touchStartRef.current.x
+    const deltaY = touch.clientY - touchStartRef.current.y
+    const deltaTime = Date.now() - touchStartRef.current.time
+
+    // 右滑判断：向右滑动超过50px，垂直偏移小于100px，时间小于300ms
+    if (deltaX > 50 && Math.abs(deltaY) < 100 && deltaTime < 300) {
+      handleNavigateToCalendar()
+    }
+
+    touchStartRef.current = null
   }
 
   useEffect(() => {
@@ -71,25 +109,28 @@ export default function TodoList({ onNavigateToCalendar }: TodoListProps) {
   if (todos.length === 0) {
     return (
       <motion.div
+        ref={containerRef}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm touch-pan-y"
       >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold text-gray-800">待办事项</h2>
-          {onNavigateToCalendar && (
-            <button
-              onClick={onNavigateToCalendar}
-              className="flex items-center gap-1 text-sm text-breathe-purple-500 hover:text-breathe-purple-600 transition-colors"
-            >
-              <CalendarIcon className="w-4 h-4" />
-              月历
-            </button>
-          )}
+          <button
+            onClick={handleNavigateToCalendar}
+            className="flex items-center gap-1 text-sm text-breathe-purple-500 hover:text-breathe-purple-600 transition-colors"
+            title="右滑或点击进入月历"
+          >
+            <CalendarIcon className="w-4 h-4" />
+            月历
+          </button>
         </div>
         <div className="text-center py-8 text-gray-400">
           <p>暂无待办事项</p>
           <p className="text-sm mt-2">在下方输入框添加待办事项</p>
+          <p className="text-xs mt-2 text-breathe-purple-500">💡 右滑此区域可进入月历</p>
         </div>
       </motion.div>
     )
@@ -97,22 +138,24 @@ export default function TodoList({ onNavigateToCalendar }: TodoListProps) {
 
   return (
     <motion.div
+      ref={containerRef}
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
-      className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm touch-pan-y"
     >
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-semibold text-gray-800">待办事项</h2>
-        {onNavigateToCalendar && (
-          <button
-            onClick={onNavigateToCalendar}
-            className="flex items-center gap-1 text-sm text-breathe-purple-500 hover:text-breathe-purple-600 transition-colors"
-          >
-            <CalendarIcon className="w-4 h-4" />
-            月历
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        )}
+        <button
+          onClick={handleNavigateToCalendar}
+          className="flex items-center gap-1 text-sm text-breathe-purple-500 hover:text-breathe-purple-600 transition-colors"
+          title="右滑或点击进入月历"
+        >
+          <CalendarIcon className="w-4 h-4" />
+          月历
+          <ChevronRight className="w-4 h-4" />
+        </button>
       </div>
       
       <div className="space-y-2 max-h-[500px] overflow-y-auto">

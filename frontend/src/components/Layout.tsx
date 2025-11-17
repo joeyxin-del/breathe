@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Settings, Home } from 'lucide-react'
+import { Settings, Home, Calendar as CalendarIcon } from 'lucide-react'
 import { motion } from 'framer-motion'
 
 interface LayoutProps {
@@ -36,8 +36,20 @@ export default function Layout({ children }: LayoutProps) {
                   ? 'bg-breathe-blue-100 text-breathe-blue-700'
                   : 'text-gray-600 hover:bg-gray-100'
               }`}
+              title="首页"
             >
               <Home size={20} />
+            </Link>
+            <Link
+              to="/calendar"
+              className={`p-2 rounded-lg transition-colors ${
+                location.pathname === '/calendar'
+                  ? 'bg-breathe-blue-100 text-breathe-blue-700'
+                  : 'text-gray-600 hover:bg-gray-100'
+              }`}
+              title="月历"
+            >
+              <CalendarIcon size={20} />
             </Link>
             <Link
               to="/settings"
@@ -46,6 +58,7 @@ export default function Layout({ children }: LayoutProps) {
                   ? 'bg-breathe-blue-100 text-breathe-blue-700'
                   : 'text-gray-600 hover:bg-gray-100'
               }`}
+              title="设置"
             >
               <Settings size={20} />
             </Link>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Save, RotateCcw } from 'lucide-react'
 import { Config } from '../types'
+import { getAIConfig, saveAIConfig, AIConfig } from '../utils/aiService'
 
 export default function Settings() {
   const [config, setConfig] = useState<Config>({
@@ -14,17 +15,20 @@ export default function Settings() {
     data_dir: './data',
     anchor_date: '2024-01-01T00:00:00',
   })
+  const [aiConfig, setAiConfig] = useState<AIConfig>(getAIConfig())
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     // 这里可以从后端加载配置，暂时使用默认值
     // 实际实现中可以通过 API 获取
+    setAiConfig(getAIConfig())
   }, [])
 
   const handleSave = () => {
     // 这里应该调用后端 API 保存配置
     // 实际实现中需要与 backend 通信
     console.log('保存配置:', config)
+    saveAIConfig(aiConfig)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -251,6 +255,122 @@ export default function Settings() {
           <p className="mt-2 text-sm text-gray-500">
             节奏计算的起始日期
           </p>
+        </motion.div>
+
+        {/* AI 配置 */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.7 }}
+          className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm border-2 border-breathe-purple-200"
+        >
+          <h2 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+            <span>🤖</span>
+            AI 分析配置
+          </h2>
+          
+          <div className="space-y-4">
+            {/* AI 服务提供商 */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                AI 服务提供商
+              </label>
+              <select
+                value={aiConfig.provider}
+                onChange={(e) =>
+                  setAiConfig({
+                    ...aiConfig,
+                    provider: e.target.value as 'openai' | 'claude' | 'local',
+                  })
+                }
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-breathe-blue-500 focus:border-transparent"
+              >
+                <option value="openai">OpenAI (GPT-4/GPT-3.5)</option>
+                <option value="claude">Anthropic Claude</option>
+                <option value="local">本地模型 (Ollama)</option>
+              </select>
+            </div>
+
+            {/* API Key */}
+            {aiConfig.provider !== 'local' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  API Key
+                </label>
+                <input
+                  type="password"
+                  value={aiConfig.apiKey || ''}
+                  onChange={(e) =>
+                    setAiConfig({ ...aiConfig, apiKey: e.target.value })
+                  }
+                  placeholder={aiConfig.provider === 'openai' ? 'sk-...' : '输入API密钥'}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-breathe-blue-500 focus:border-transparent"
+                />
+                <p className="mt-2 text-sm text-gray-500">
+                  {aiConfig.provider === 'openai'
+                    ? '在 https://platform.openai.com/api-keys 获取'
+                    : '在 https://console.anthropic.com 获取'}
+                </p>
+              </div>
+            )}
+
+            {/* 模型选择 */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                模型
+              </label>
+              <select
+                value={aiConfig.model || ''}
+                onChange={(e) =>
+                  setAiConfig({ ...aiConfig, model: e.target.value })
+                }
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-breathe-blue-500 focus:border-transparent"
+              >
+                {aiConfig.provider === 'openai' && (
+                  <>
+                    <option value="gpt-4">GPT-4</option>
+                    <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                    <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
+                  </>
+                )}
+                {aiConfig.provider === 'claude' && (
+                  <>
+                    <option value="claude-3-opus-20240229">Claude 3 Opus</option>
+                    <option value="claude-3-sonnet-20240229">Claude 3 Sonnet</option>
+                    <option value="claude-3-haiku-20240307">Claude 3 Haiku</option>
+                  </>
+                )}
+                {aiConfig.provider === 'local' && (
+                  <>
+                    <option value="llama2">Llama 2</option>
+                    <option value="mistral">Mistral</option>
+                    <option value="codellama">CodeLlama</option>
+                  </>
+                )}
+              </select>
+            </div>
+
+            {/* 本地模型 Base URL */}
+            {aiConfig.provider === 'local' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Base URL
+                </label>
+                <input
+                  type="text"
+                  value={aiConfig.baseURL || 'http://localhost:11434'}
+                  onChange={(e) =>
+                    setAiConfig({ ...aiConfig, baseURL: e.target.value })
+                  }
+                  placeholder="http://localhost:11434"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-breathe-blue-500 focus:border-transparent"
+                />
+                <p className="mt-2 text-sm text-gray-500">
+                  Ollama 默认运行在 localhost:11434
+                </p>
+              </div>
+            )}
+          </div>
         </motion.div>
 
         {/* 操作按钮 */}

@@ -35,6 +35,7 @@ export interface Config {
   anchor_date: string
 }
 
+// 保留Todo类型以兼容旧数据
 export interface Todo {
   id: string
   content: string
@@ -46,6 +47,25 @@ export interface Todo {
 
 export interface TodosData {
   todos: Todo[]
+  lastUpdated: string
+}
+
+// v1.2 新增：Record类型（支持多种内容类型）
+export type RecordType = 'todo' | 'essay' | 'mood' | 'note'
+
+export interface Record {
+  id: string
+  content: string
+  type: RecordType
+  createdAt: string
+  scheduledDate: string | null
+  status: 'pending' | 'scheduled' | 'completed' | null  // 仅待办事项使用
+  completed: boolean
+  autoDetected: boolean  // 是否自动识别
+}
+
+export interface RecordsData {
+  records: Record[]
   lastUpdated: string
 }
 

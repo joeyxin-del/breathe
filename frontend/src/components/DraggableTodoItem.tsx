@@ -1,10 +1,10 @@
 import { useDraggable } from '@dnd-kit/core'
 import { motion } from 'framer-motion'
 import { GripVertical } from 'lucide-react'
-import { Todo } from '../types'
+import { Record } from '../types'
 
 interface DraggableTodoItemProps {
-  todo: Todo
+  todo: Record
   onDelete?: (id: string) => void
   formatTime?: (isoString: string) => string
 }
@@ -21,9 +21,9 @@ export default function DraggableTodoItem({
     transform,
     isDragging,
   } = useDraggable({
-    id: todo.id,
+    id: `todo-${todo.id}`, // 使用todo-前缀以区分
     data: {
-      todo,
+      record: todo,
     },
   })
 

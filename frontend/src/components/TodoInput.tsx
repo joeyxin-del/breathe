@@ -1,39 +1,47 @@
-import { useState, KeyboardEvent } from 'react'
+import { useState, KeyboardEvent, useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Plus, Send } from 'lucide-react'
-import { addTodo } from '../utils/todoStorage'
+import { Send } from 'lucide-react'
+import { addRecord } from '../utils/recordStorage'
+import { detectContentType, getTypeLabel, getTypeColorClass } from '../utils/contentDetector'
+import { RecordType } from '../types'
 
-interface TodoInputProps {
-  onTodoAdded?: () => void
+interface RecordInputProps {
+  onRecordAdded?: () => void
 }
 
-export default function TodoInput({ onTodoAdded }: TodoInputProps) {
+export default function RecordInput({ onRecordAdded }: RecordInputProps) {
   const [input, setInput] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  // 实时检测内容类型
+  const detectedType = useMemo(() => {
+    if (!input.trim()) return null
+    return detectContentType(input)
+  }, [input])
 
   const handleSubmit = async () => {
     const trimmed = input.trim()
     if (!trimmed || isSubmitting) return
 
-    if (trimmed.length > 200) {
-      alert('待办事项内容不能超过200个字符')
+    if (trimmed.length > 500) {
+      alert('内容不能超过500个字符')
       return
     }
 
     setIsSubmitting(true)
     
     try {
-      addTodo(trimmed)
+      addRecord(trimmed)
       setInput('')
       
       // 触发自定义事件，通知其他组件更新
-      window.dispatchEvent(new Event('todoUpdated'))
+      window.dispatchEvent(new Event('recordUpdated'))
       
-      if (onTodoAdded) {
-        onTodoAdded()
+      if (onRecordAdded) {
+        onRecordAdded()
       }
     } catch (error) {
-      console.error('Failed to add todo:', error)
+      console.error('Failed to add record:', error)
     } finally {
       setIsSubmitting(false)
     }
@@ -59,15 +67,22 @@ export default function TodoInput({ onTodoAdded }: TodoInputProps) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="记录一个想法..."
-            maxLength={200}
+            placeholder="记录一个想法、待办、心情..."
+            maxLength={500}
             disabled={isSubmitting}
-            className="w-full px-4 py-2 pr-10 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-breathe-blue-500 focus:border-transparent transition-all disabled:opacity-50"
+            className="w-full px-4 py-2 pr-20 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-breathe-blue-500 focus:border-transparent transition-all disabled:opacity-50"
           />
           {input.length > 0 && (
-            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">
-              {input.length}/200
-            </span>
+            <>
+              {detectedType && (
+                <span className={`absolute right-12 top-1/2 -translate-y-1/2 px-2 py-0.5 text-xs font-medium rounded ${getTypeColorClass(detectedType)} text-white`}>
+                  {getTypeLabel(detectedType)}
+                </span>
+              )}
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">
+                {input.length}/500
+              </span>
+            </>
           )}
         </div>
         <motion.button

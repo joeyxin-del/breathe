@@ -2,8 +2,9 @@ import { useEffect, useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { Trash2, Calendar as CalendarIcon, ChevronRight } from 'lucide-react'
-import { Todo } from '../types'
-import { loadTodos, deleteTodo } from '../utils/todoStorage'
+import { Record } from '../types'
+import { getTodos, deleteRecord } from '../utils/recordStorage'
+import RecordDetailModal from './RecordDetailModal'
 
 interface TodoListProps {
   onNavigateToCalendar?: () => void
@@ -11,12 +12,14 @@ interface TodoListProps {
 
 export default function TodoList({ onNavigateToCalendar }: TodoListProps) {
   const navigate = useNavigate()
-  const [todos, setTodos] = useState<Todo[]>([])
+  const [todos, setTodos] = useState<Record[]>([])
+  const [selectedRecord, setSelectedRecord] = useState<Record | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null)
 
   const refreshTodos = () => {
-    setTodos(loadTodos())
+    setTodos(getTodos()) // 仅获取待办事项
   }
 
   const handleNavigateToCalendar = () => {
@@ -59,7 +62,7 @@ export default function TodoList({ onNavigateToCalendar }: TodoListProps) {
     
     // 监听storage变化（支持多标签页同步）
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'breathe_todos') {
+      if (e.key === 'breathe_records' || e.key === 'breathe_todos') {
         refreshTodos()
       }
     }
@@ -70,19 +73,28 @@ export default function TodoList({ onNavigateToCalendar }: TodoListProps) {
     }
     
     window.addEventListener('storage', handleStorageChange)
-    window.addEventListener('todoUpdated', handleCustomStorage)
+    window.addEventListener('recordUpdated', handleCustomStorage)
+    window.addEventListener('todoUpdated', handleCustomStorage) // 兼容旧事件
     
     return () => {
       window.removeEventListener('storage', handleStorageChange)
+      window.removeEventListener('recordUpdated', handleCustomStorage)
       window.removeEventListener('todoUpdated', handleCustomStorage)
     }
   }, [])
 
-  const handleDelete = (id: string) => {
-    deleteTodo(id)
-    refreshTodos()
-    // 触发自定义事件通知其他组件
-    window.dispatchEvent(new Event('todoUpdated'))
+  const handleDelete = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (confirm('确定要删除这条待办事项吗？')) {
+      deleteRecord(id)
+      refreshTodos()
+      window.dispatchEvent(new Event('recordUpdated'))
+    }
+  }
+
+  const handleClick = (record: Record) => {
+    setSelectedRecord(record)
+    setIsModalOpen(true)
   }
 
   const formatTime = (isoString: string) => {
@@ -108,10 +120,48 @@ export default function TodoList({ onNavigateToCalendar }: TodoListProps) {
 
   if (todos.length === 0) {
     return (
+      <>
+        <motion.div
+          ref={containerRef}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm touch-pan-y"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-gray-800">待办事项</h2>
+            <button
+              onClick={handleNavigateToCalendar}
+              className="flex items-center gap-1 text-sm text-breathe-purple-500 hover:text-breathe-purple-600 transition-colors"
+              title="右滑或点击进入月历"
+            >
+              <CalendarIcon className="w-4 h-4" />
+              月历
+            </button>
+          </div>
+          <div className="text-center py-8 text-gray-400">
+            <p>暂无待办事项</p>
+            <p className="text-sm mt-2">在下方输入框添加待办事项</p>
+            <p className="text-xs mt-2 text-breathe-purple-500">💡 右滑此区域可进入月历</p>
+          </div>
+        </motion.div>
+        <RecordDetailModal
+          record={selectedRecord}
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onUpdate={refreshTodos}
+        />
+      </>
+    )
+  }
+
+  return (
+    <>
       <motion.div
         ref={containerRef}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
+        initial={{ opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm touch-pan-y"
@@ -125,75 +175,54 @@ export default function TodoList({ onNavigateToCalendar }: TodoListProps) {
           >
             <CalendarIcon className="w-4 h-4" />
             月历
+            <ChevronRight className="w-4 h-4" />
           </button>
         </div>
-        <div className="text-center py-8 text-gray-400">
-          <p>暂无待办事项</p>
-          <p className="text-sm mt-2">在下方输入框添加待办事项</p>
-          <p className="text-xs mt-2 text-breathe-purple-500">💡 右滑此区域可进入月历</p>
+        
+        <div className="space-y-2 max-h-[500px] overflow-y-auto">
+          <AnimatePresence>
+            {todos.map((todo, index) => (
+              <motion.div
+                key={todo.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20, height: 0 }}
+                transition={{ delay: index * 0.05 }}
+                onClick={() => handleClick(todo)}
+                className="group flex items-start gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-gray-800 break-words">{todo.content}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs text-gray-500">
+                      {formatTime(todo.createdAt)}
+                    </span>
+                    {todo.status === 'scheduled' && todo.scheduledDate && (
+                      <span className="text-xs px-2 py-0.5 bg-breathe-purple-100 text-breathe-purple-700 rounded">
+                        已安排: {new Date(todo.scheduledDate).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={(e) => handleDelete(todo.id, e)}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-gray-400 hover:text-red-500"
+                  title="删除"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </div>
       </motion.div>
-    )
-  }
-
-  return (
-    <motion.div
-      ref={containerRef}
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      className="bg-white/80 backdrop-blur-sm rounded-lg p-6 shadow-sm touch-pan-y"
-    >
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-semibold text-gray-800">待办事项</h2>
-        <button
-          onClick={handleNavigateToCalendar}
-          className="flex items-center gap-1 text-sm text-breathe-purple-500 hover:text-breathe-purple-600 transition-colors"
-          title="右滑或点击进入月历"
-        >
-          <CalendarIcon className="w-4 h-4" />
-          月历
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
       
-      <div className="space-y-2 max-h-[500px] overflow-y-auto">
-        <AnimatePresence>
-          {todos.map((todo, index) => (
-            <motion.div
-              key={todo.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20, height: 0 }}
-              transition={{ delay: index * 0.05 }}
-              className="group flex items-start gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <div className="flex-1 min-w-0">
-                <p className="text-gray-800 break-words">{todo.content}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs text-gray-500">
-                    {formatTime(todo.createdAt)}
-                  </span>
-                  {todo.status === 'scheduled' && todo.scheduledDate && (
-                    <span className="text-xs px-2 py-0.5 bg-breathe-purple-100 text-breathe-purple-700 rounded">
-                      已安排: {new Date(todo.scheduledDate).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={() => handleDelete(todo.id)}
-                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-gray-400 hover:text-red-500"
-                title="删除"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
-    </motion.div>
+      <RecordDetailModal
+        record={selectedRecord}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onUpdate={refreshTodos}
+      />
+    </>
   )
 }
-

@@ -4,7 +4,7 @@ import { RefreshCw, Clock, Calendar } from 'lucide-react'
 import { RhythmStatus, RhythmEvent } from '../types'
 import { fetchStatus, fetchEvents } from '../utils/api'
 import RhythmRings from '../components/RhythmRings'
-import TodoInput from '../components/TodoInput'
+import RecordInput from '../components/TodoInput'
 import TodoList from '../components/TodoList'
 
 export default function Dashboard() {
@@ -197,8 +197,8 @@ export default function Dashboard() {
             </motion.div>
           )}
 
-          {/* 待办事项输入框 */}
-          <TodoInput />
+          {/* 记录输入框 */}
+          <RecordInput />
 
           {/* 控制栏 */}
           <motion.div

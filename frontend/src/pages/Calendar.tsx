@@ -1,11 +1,77 @@
 import { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, useDroppable } from '@dnd-kit/core'
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Home, List } from 'lucide-react'
+import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, useDroppable, useDraggable } from '@dnd-kit/core'
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Home, List, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { Todo } from '../types'
-import { loadTodos, updateTodo, deleteTodo } from '../utils/todoStorage'
+import { Record } from '../types'
+import { loadRecords, updateRecord, deleteRecord, getTodos, getRecordsByDate } from '../utils/recordStorage'
+import { getTypeColorClass } from '../utils/contentDetector'
 import DraggableTodoItem from '../components/DraggableTodoItem'
+import RecordDetailModal from '../components/RecordDetailModal'
+
+// 可拖拽的月历条目组件
+function DraggableRecordItem({ 
+  record, 
+  onDelete, 
+  onClick 
+}: { 
+  record: Record
+  onDelete: (id: string) => void
+  onClick: () => void
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: `record-${record.id}`,
+    data: {
+      record,
+    },
+  })
+
+  const style = transform
+    ? {
+        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
+      }
+    : undefined
+
+  return (
+    <motion.div
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      onClick={onClick}
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ 
+        opacity: isDragging ? 0.5 : 1,
+        scale: isDragging ? 0.95 : 1,
+      }}
+      className={`
+        group relative text-xs px-1.5 py-0.5 rounded truncate cursor-grab active:cursor-grabbing
+        ${getTypeColorClass(record.type)} text-white
+        ${isDragging ? 'shadow-lg z-50' : ''}
+        hover:opacity-90
+      `}
+      title={record.content}
+    >
+      {record.content}
+      <button
+        onClick={(e) => {
+          e.stopPropagation()
+          onDelete(record.id)
+        }}
+        className="absolute -top-1 -right-1 opacity-0 group-hover:opacity-100 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] hover:bg-red-600 transition-opacity"
+        title="删除"
+      >
+        <X className="w-3 h-3" />
+      </button>
+    </motion.div>
+  )
+}
 
 // 可放置的日期块组件
 function DroppableDateCell({ 
@@ -13,13 +79,13 @@ function DroppableDateCell({
   children, 
   isCurrentMonth, 
   isToday, 
-  dateTodos 
+  dateRecords 
 }: { 
   date: Date | null
   children: React.ReactNode
   isCurrentMonth: boolean
   isToday: boolean
-  dateTodos: Todo[]
+  dateRecords: Record[]
 }) {
   const dateStr = date ? date.toISOString().split('T')[0] : ''
   const { setNodeRef, isOver } = useDroppable({
@@ -43,7 +109,7 @@ function DroppableDateCell({
           ? 'border-breathe-blue-500 bg-breathe-blue-50 ring-2 ring-breathe-blue-200' 
           : ''
         }
-        ${dateTodos.length > 0 
+        ${dateRecords.length > 0 
           ? 'border-breathe-purple-400 bg-breathe-purple-100' 
           : ''
         }
@@ -61,36 +127,40 @@ function DroppableDateCell({
 export default function Calendar() {
   const navigate = useNavigate()
   const [currentDate, setCurrentDate] = useState(new Date())
-  const [todos, setTodos] = useState<Todo[]>([])
+  const [records, setRecords] = useState<Record[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [showTodoList, setShowTodoList] = useState(true)
+  const [selectedRecord, setSelectedRecord] = useState<Record | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
 
   useEffect(() => {
-    // 加载待办事项
-    const refreshTodos = () => {
-      setTodos(loadTodos())
+    // 加载记录
+    const refreshRecords = () => {
+      setRecords(loadRecords())
     }
     
-    refreshTodos()
+    refreshRecords()
     
-    // 监听待办事项更新
-    const handleTodoUpdate = () => {
-      refreshTodos()
+    // 监听记录更新
+    const handleRecordUpdate = () => {
+      refreshRecords()
     }
     
-    window.addEventListener('todoUpdated', handleTodoUpdate)
-    window.addEventListener('storage', handleTodoUpdate)
+    window.addEventListener('recordUpdated', handleRecordUpdate)
+    window.addEventListener('todoUpdated', handleRecordUpdate) // 兼容旧事件
+    window.addEventListener('storage', handleRecordUpdate)
     
     return () => {
-      window.removeEventListener('todoUpdated', handleTodoUpdate)
-      window.removeEventListener('storage', handleTodoUpdate)
+      window.removeEventListener('recordUpdated', handleRecordUpdate)
+      window.removeEventListener('todoUpdated', handleRecordUpdate)
+      window.removeEventListener('storage', handleRecordUpdate)
     }
   }, [])
 
   // 获取待安排的待办事项
   const pendingTodos = useMemo(() => {
-    return todos.filter(todo => !todo.scheduledDate && !todo.completed)
-  }, [todos])
+    return getTodos().filter(todo => !todo.scheduledDate && !todo.completed)
+  }, [records])
 
   // 获取当前月份的第一天和最后一天
   const monthStart = useMemo(() => {
@@ -139,14 +209,11 @@ export default function Calendar() {
     return days
   }, [monthStart, monthEnd])
 
-  // 获取某一天的待办事项
-  const getTodosForDate = (date: Date | null): Todo[] => {
+  // 获取某一天的所有记录
+  const getRecordsForDate = (date: Date | null): Record[] => {
     if (!date) return []
-    
     const dateStr = date.toISOString().split('T')[0]
-    return todos.filter(todo => 
-      todo.scheduledDate === dateStr && !todo.completed
-    )
+    return getRecordsByDate(dateStr)
   }
 
   // 判断是否是今天
@@ -196,30 +263,52 @@ export default function Calendar() {
       return
     }
 
-    const todoId = active.id as string
+    const activeIdStr = active.id as string
     const overId = over.id as string
 
-    // 检查是否拖拽到日期块
-    if (overId.startsWith('date-')) {
-      const dateStr = overId.replace('date-', '')
-      if (dateStr) {
-        // 更新待办事项的关联日期
-        updateTodo(todoId, {
-          scheduledDate: dateStr,
-          status: 'scheduled',
-        })
-        
-        // 刷新列表
-        setTodos(loadTodos())
-        window.dispatchEvent(new Event('todoUpdated'))
+    // 检查是否从记录拖拽（record-xxx 或 todo-xxx）
+    if (activeIdStr.startsWith('record-') || activeIdStr.startsWith('todo-')) {
+      const recordId = activeIdStr.replace('record-', '').replace('todo-', '')
+      const record = records.find(r => r.id === recordId)
+      
+      if (record && overId.startsWith('date-')) {
+        const dateStr = overId.replace('date-', '')
+        if (dateStr) {
+          // 更新记录的关联日期
+          updateRecord(recordId, {
+            scheduledDate: dateStr,
+            status: record.type === 'todo' ? 'scheduled' : null,
+          })
+          
+          // 刷新列表
+          setRecords(loadRecords())
+          window.dispatchEvent(new Event('recordUpdated'))
+        }
       }
     }
 
     setActiveId(null)
   }
 
-  // 获取正在拖拽的待办事项
-  const activeTodo = activeId ? todos.find(t => t.id === activeId) : null
+  // 获取正在拖拽的记录
+  const activeRecord = activeId 
+    ? (activeId.toString().startsWith('record-') || activeId.toString().startsWith('todo-')
+        ? records.find(r => r.id === activeId.toString().replace('record-', '').replace('todo-', ''))
+        : null)
+    : null
+
+  const handleDeleteRecord = (id: string) => {
+    if (confirm('确定要删除这条记录吗？')) {
+      deleteRecord(id)
+      setRecords(loadRecords())
+      window.dispatchEvent(new Event('recordUpdated'))
+    }
+  }
+
+  const handleClickRecord = (record: Record) => {
+    setSelectedRecord(record)
+    setIsModalOpen(true)
+  }
 
   const formatTime = (isoString: string) => {
     const date = new Date(isoString)
@@ -333,7 +422,7 @@ export default function Calendar() {
               <div className="grid grid-cols-7 gap-2">
                 <AnimatePresence mode="wait">
                   {calendarDays.map((date, index) => {
-                    const dateTodos = getTodosForDate(date)
+                    const dateRecords = getRecordsForDate(date)
                     const isCurrentMonthDay = isCurrentMonth(date)
                     const isTodayDate = isToday(date)
                     
@@ -343,7 +432,7 @@ export default function Calendar() {
                         date={date}
                         isCurrentMonth={isCurrentMonthDay}
                         isToday={isTodayDate}
-                        dateTodos={dateTodos}
+                        dateRecords={dateRecords}
                       >
                         <motion.div
                           initial={{ opacity: 0, scale: 0.9 }}
@@ -359,20 +448,19 @@ export default function Calendar() {
                           `}>
                             {date?.getDate()}
                           </div>
-                          {dateTodos.length > 0 && (
+                          {dateRecords.length > 0 && (
                             <div className="flex-1 flex flex-col gap-1 overflow-hidden">
-                              {dateTodos.slice(0, 2).map((todo) => (
-                                <div
-                                  key={todo.id}
-                                  className="text-xs px-1.5 py-0.5 bg-breathe-purple-500 text-white rounded truncate"
-                                  title={todo.content}
-                                >
-                                  {todo.content}
-                                </div>
+                              {dateRecords.slice(0, 3).map((record) => (
+                                <DraggableRecordItem
+                                  key={record.id}
+                                  record={record}
+                                  onDelete={handleDeleteRecord}
+                                  onClick={() => handleClickRecord(record)}
+                                />
                               ))}
-                              {dateTodos.length > 2 && (
+                              {dateRecords.length > 3 && (
                                 <div className="text-xs text-breathe-purple-600 font-medium">
-                                  +{dateTodos.length - 2}
+                                  +{dateRecords.length - 3}
                                 </div>
                               )}
                             </div>
@@ -460,12 +548,22 @@ export default function Calendar() {
 
       {/* 拖拽时的覆盖层 */}
       <DragOverlay>
-        {activeTodo ? (
-          <div className="p-3 bg-white rounded-lg shadow-lg border-2 border-breathe-purple-500 max-w-xs">
-            <p className="text-gray-800">{activeTodo.content}</p>
+        {activeRecord ? (
+          <div className={`p-3 rounded-lg shadow-lg border-2 max-w-xs ${getTypeColorClass(activeRecord.type)} text-white`}>
+            <p>{activeRecord.content}</p>
           </div>
         ) : null}
       </DragOverlay>
+      
+      {/* 详情悬浮窗 */}
+      <RecordDetailModal
+        record={selectedRecord}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onUpdate={() => {
+          setRecords(loadRecords())
+        }}
+      />
     </DndContext>
   )
 }
